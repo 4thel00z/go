@@ -137,6 +137,20 @@ func InitTypes(defTypeName func(sym *Sym, typ *Type) Object) {
 
 	IsComplex[TCOMPLEX64] = true
 	IsComplex[TCOMPLEX128] = true
+
+	// Builtin method: string.String() string
+	//
+	// This makes the predeclared type string satisfy interfaces such as fmt.Stringer,
+	// and enables direct selectors like `"x".String()`.
+	//
+	// The actual call targets are provided by runtime stubs (see runtime package).
+	{
+		recv := NewField(src.NoXPos, nil, Types[TSTRING])
+		res := NewField(src.NoXPos, nil, Types[TSTRING])
+		sig := NewSignature(recv, nil, []*Field{res})
+		m := NewField(src.NoXPos, LocalPkg.Lookup("String"), sig)
+		Types[TSTRING].SetMethods(append(Types[TSTRING].Methods(), m))
+	}
 }
 
 func makeErrorInterface() *Type {

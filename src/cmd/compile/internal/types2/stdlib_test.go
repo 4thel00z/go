@@ -416,8 +416,9 @@ func typecheckFiles(path string, filenames []string, importer Importer) (*Packag
 
 	// All Objects have a package, except predeclared ones.
 	errorError := Universe.Lookup("error").Type().Underlying().(*Interface).ExplicitMethod(0) // (error).Error
+	stringString, _, _ := LookupFieldOrMethod(Typ[String], false, nil, "String")             // (string).String
 	for id, obj := range info.Uses {
-		predeclared := obj == Universe.Lookup(obj.Name()) || obj == errorError
+		predeclared := obj == Universe.Lookup(obj.Name()) || obj == errorError || obj == stringString
 		if predeclared == (obj.Pkg() != nil) {
 			posn := id.Pos()
 			if predeclared {

@@ -62,6 +62,15 @@ func FixMethodCall(call *ir.CallExpr) {
 
 	dot := call.Fun.(*ir.SelectorExpr)
 
+	// For method calls, ensure the receiver has a concrete (non-untyped) type.
+	// In particular, allow direct calls like `"x".String()` by defaulting the
+	// untyped string constant receiver to type string before rewriting.
+	recv := dot.X
+	if recv != nil && recv.Type() == types.UntypedString {
+		recv = DefaultLit(recv, types.Types[types.TSTRING])
+		dot.X = recv
+	}
+
 	fn := NewMethodExpr(dot.Pos(), dot.X.Type(), dot.Selection.Sym)
 
 	args := make([]ir.Node, 1+len(call.Args))

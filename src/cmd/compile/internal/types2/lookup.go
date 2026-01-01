@@ -8,6 +8,23 @@ package types2
 
 import "bytes"
 
+var builtinStringStringMethodObj *Func
+
+// builtinStringStringMethod returns the synthetic builtin method:
+//
+//	string.String() string
+func builtinStringStringMethod() *Func {
+	if builtinStringStringMethodObj != nil {
+		return builtinStringStringMethodObj
+	}
+
+	recv := newVar(RecvVar, nopos, nil, "", Typ[String])
+	res := newVar(ResultVar, nopos, nil, "", Typ[String])
+	sig := NewSignatureType(recv, nil, nil, nil, NewTuple(res), false)
+	builtinStringStringMethodObj = NewFunc(nopos, nil, "String", sig)
+	return builtinStringStringMethodObj
+}
+
 // LookupSelection selects the field or method whose ID is Id(pkg,
 // name), on a value of type T. If addressable is set, T is the type
 // of an addressable variable (this matters only for method lookups).
@@ -174,6 +191,25 @@ func lookupFieldOrMethodImpl(T Type, addressable bool, pkg *Package, name string
 		// look for (pkg, name) in all types at current depth
 		for _, e := range current {
 			typ := e.typ
+
+			// Builtin method: string.String() string
+			//
+			// Treat the predeclared type string (and any aliases to it) as having
+			// a synthetic exported method "String".
+			{
+				u := Unalias(typ).Underlying()
+				if b, _ := u.(*Basic); b != nil && b.kind == String {
+					if name == "String" || (foldCase && bytes.EqualFold([]byte(name), []byte("String"))) {
+						index = concat(e.index, 0)
+						if obj != nil || e.multiples {
+							return nil, index, false // collision
+						}
+						obj = builtinStringStringMethod()
+						indirect = e.indirect
+						continue
+					}
+				}
+			}
 
 			// If we have a named type, we may have associated methods.
 			// Look for those first.

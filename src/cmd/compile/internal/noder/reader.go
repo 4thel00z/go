@@ -2913,6 +2913,9 @@ func (r *reader) methodExpr() (wrapperFn, baseFn, dictPtr ir.Node) {
 		// For statically known instantiations, we can take advantage of
 		// the stenciled wrapper.
 		base.AssertfAt(!recv.HasShape(), pos, "shaped receiver %v", recv)
+		if recv == types.UntypedString {
+			recv = types.Types[types.TSTRING]
+		}
 		wrapperFn := typecheck.NewMethodExpr(pos, recv, sym)
 		base.AssertfAt(types.Identical(sig, wrapperFn.Type()), pos, "wrapper %L does not have type %v", wrapperFn, sig)
 
@@ -2921,6 +2924,9 @@ func (r *reader) methodExpr() (wrapperFn, baseFn, dictPtr ir.Node) {
 
 	// Simple method expression; no dictionary needed.
 	base.AssertfAt(!recv.HasShape() || recv.IsInterface(), pos, "shaped receiver %v", recv)
+	if recv == types.UntypedString {
+		recv = types.Types[types.TSTRING]
+	}
 	fn := typecheck.NewMethodExpr(pos, recv, sym)
 	return fn, fn, nil
 }

@@ -115,6 +115,17 @@ func NewMethodSet(T Type) *MethodSet {
 		for _, e := range current {
 			typ := e.typ
 
+			// Builtin method: string.String() string
+			//
+			// Treat the predeclared type string (and any aliases to it) as having
+			// a synthetic exported method "String".
+			{
+				u := Unalias(typ).Underlying()
+				if b, _ := u.(*Basic); b != nil && b.kind == String {
+					mset = mset.addOne(builtinStringStringMethod(), concat(e.index, 0), e.indirect, e.multiples)
+				}
+			}
+
 			// If we have a named type, we may have associated methods.
 			// Look for those first.
 			if named := asNamed(typ); named != nil {

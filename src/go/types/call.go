@@ -806,6 +806,13 @@ func (check *Checker) selector(x *operand, e *ast.SelectorExpr, wantType bool) {
 		goto Error
 	}
 
+	// If the selector operand is an untyped string constant, default it to
+	// the predeclared type string before lookup. This enables direct selectors
+	// like `"x".String()` for the synthetic builtin string method.
+	if b, _ := x.typ.(*Basic); b != nil && b.kind == UntypedString {
+		x.typ = Typ[String]
+	}
+
 	obj, index, indirect = lookupFieldOrMethod(x.typ, x.mode == variable, check.pkg, sel, false)
 	if obj == nil {
 		// Don't report another error if the underlying type was invalid (go.dev/issue/49541).
